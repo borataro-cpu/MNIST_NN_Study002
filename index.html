@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MNIST 学習プロジェクト全体フロー</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; }
+        .transition-opacity { transition: opacity 0.5s ease; }
+        .transition-all { transition: all 0.5s ease; }
+        
+        /* アニメーション定義 */
+        .flow-line { stroke-dasharray: 10; animation: dash 1s linear infinite; }
+        @keyframes dash { to { stroke-dashoffset: -20; } }
+
+        .graph-line {
+            stroke-dasharray: 1000;
+            stroke-dashoffset: 1000;
+            transition: stroke-dashoffset 2s ease-out;
+        }
+        .graph-line.draw { stroke-dashoffset: 0; }
+        
+        .code-keyword { color: #c678dd; }
+        .code-func { color: #61afef; }
+        .code-string { color: #98c379; }
+        .code-comment { color: #5c6370; font-style: italic; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen p-4 md:p-8">
+
+    <div class="max-w-6xl mx-auto">
+        <header class="mb-8 text-center">
+            <h1 class="text-3xl font-bold text-slate-900 mb-2">MNIST 学習プロジェクトの流れ</h1>
+            <p class="text-slate-600">7万枚のデータがどのように処理され、AIが賢くなっていくのか</p>
+        </header>
+
+        <div class="bg-white rounded-xl shadow-xl overflow-hidden border border-slate-200 flex flex-col lg:flex-row min-h-[600px]">
+            
+            <!-- Left: Visualization (SVG) -->
+            <div class="flex-1 p-6 bg-slate-100 relative flex items-center justify-center overflow-hidden">
+                
+                <svg viewBox="0 0 800 500" class="w-full h-full max-w-[900px]" preserveAspectRatio="xMidYMid meet">
+                    <defs>
+                        <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                            <polygon points="0 0, 10 3.5, 0 7" fill="#64748B" />
+                        </marker>
+                    </defs>
+
+                    <!-- === STAGE 1: Data Preparation === -->
+                    <g id="stage-0" class="transition-opacity opacity-0" style="display:none;">
+                        <!-- Total Dataset -->
+                        <g transform="translate(50, 220)">
+                            <path d="M0 20 C0 10 20 0 60 0 S120 10 120 20 V100 C120 110 100 120 60 120 S0 110 0 100 Z" fill="#64748B" stroke="#334155" stroke-width="2"/>
+                            <path d="M0 20 C0 30 20 40 60 40 S120 30 120 20" fill="none" stroke="#334155" stroke-width="2"/>
+                            <text x="60" y="70" text-anchor="middle" class="text-lg font-bold fill-white">Total Data</text>
+                            <text x="60" y="90" text-anchor="middle" class="text-sm fill-slate-200">70,000 images</text>
+                        </g>
+
+                        <!-- Arrows splitting -->
+                        <path d="M180 280 C 220 280, 220 180, 280 180" fill="none" stroke="#94A3B8" stroke-width="3" marker-end="url(#arrowhead)" />
+                        <path d="M180 280 C 220 280, 220 380, 280 380" fill="none" stroke="#94A3B8" stroke-width="3" marker-end="url(#arrowhead)" />
+
+                        <!-- Train Set -->
+                        <g transform="translate(300, 130)">
+                            <rect x="0" y="0" width="180" height="100" rx="8" fill="#DBEAFE" stroke="#2563EB" stroke-width="2"/>
+                            <text x="90" y="30" text-anchor="middle" class="text-lg font-bold fill-blue-800">Train Set (学習用)</text>
+                            <text x="90" y="55" text-anchor="middle" class="text-2xl font-bold fill-blue-600">60,000</text>
+                            <text x="90" y="80" text-anchor="middle" class="text-xs fill-blue-500">勉強するためのドリル</text>
+                        </g>
+
+                        <!-- Test Set -->
+                        <g transform="translate(300, 330)">
+                            <rect x="0" y="0" width="180" height="100" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>
+                            <text x="90" y="30" text-anchor="middle" class="text-lg font-bold fill-amber-800">Test Set (テスト用)</text>
+                            <text x="90" y="55" text-anchor="middle" class="text-2xl font-bold fill-amber-600">10,000</text>
+                            <text x="90" y="80" text-anchor="middle" class="text-xs fill-amber-600">実力を測る模試</text>
+                        </g>
+
+                        <!-- Preview Grid -->
+                        <g transform="translate(530, 180)">
+                            <text x="100" y="-15" text-anchor="middle" class="text-lg font-bold fill-slate-600">Preview Images</text>
+                            <rect x="0" y="0" width="220" height="130" fill="white" stroke="#64748B" stroke-width="2"/>
+                            <g transform="translate(10, 15)">
+                                <rect x="0" y="0" width="35" height="35" fill="#1E293B" /><text x="17.5" y="26" text-anchor="middle" class="fill-white font-mono font-bold text-2xl">5</text>
+                                <rect x="45" y="0" width="35" height="35" fill="#1E293B" /><text x="62.5" y="26" text-anchor="middle" class="fill-white font-mono font-bold text-2xl">0</text>
+                                <rect x="90" y="0" width="35" height="35" fill="#1E293B" /><text x="107.5" y="26" text-anchor="middle" class="fill-white font-mono font-bold text-2xl">4</text>
+                                <rect x="135" y="0" width="35" height="35" fill="#1E293B" /><text x="152.5" y="26" text-anchor="middle" class="fill-white font-mono font-bold text-2xl">1</text>
+                                <rect x="180" y="0" width="35" height="35" fill="#1E293B" /><text x="197.5" y="26" text-anchor="middle" class="fill-white font-mono font-bold text-2xl">9</text>
+                            </g>
+                            <text x="110" y="100" text-anchor="middle" class="text-sm fill-slate-500">plt.show()</text>
+                        </g>
+                    </g>
+
+                    <!-- === STAGE 2: Training Loop === -->
+                    <g id="stage-1" class="transition-opacity opacity-0" style="display:none;">
+                        <!-- Model Box -->
+                        <g transform="translate(280, 180)">
+                            <rect x="0" y="0" width="240" height="120" rx="10" fill="white" stroke="#2563EB" stroke-width="3"/>
+                            <text x="120" y="35" text-anchor="middle" class="text-xl font-bold fill-blue-800">AI Model</text>
+                            <line x1="20" y1="55" x2="220" y2="55" stroke="#CBD5E1" />
+                            <text x="120" y="80" text-anchor="middle" class="text-sm fill-slate-500 font-mono">Neural Network</text>
+                            <text x="120" y="100" text-anchor="middle" class="text-xs fill-slate-400">Parameter Update</text>
+                        </g>
+
+                        <!-- Loop Animation -->
+                        <path id="train-loop" d="M180 240 L280 240 M520 240 L620 240 L620 360 L400 420 L180 360 L180 240" 
+                              fill="none" stroke="#CBD5E1" stroke-width="2" stroke-dasharray="5,5" />
+                        <circle r="8" fill="#F59E0B">
+                            <animateMotion repeatCount="indefinite" dur="3s" path="M180 240 L280 240 M520 240 L620 240 L620 360 L400 420 L180 360 L180 240" />
+                        </circle>
+
+                        <!-- Steps Labels -->
+                        <g transform="translate(100, 215)">
+                            <rect x="0" y="0" width="90" height="50" fill="#E2E8F0" stroke="#64748B"/>
+                            <text x="45" y="30" text-anchor="middle" class="text-sm font-bold fill-slate-700">Images</text>
+                        </g>
+                        <g transform="translate(630, 245)">
+                            <text x="0" y="0" class="text-lg font-bold fill-slate-600">Predict</text>
+                        </g>
+                        <g transform="translate(560, 360)">
+                            <rect x="0" y="0" width="140" height="60" rx="4" fill="#FECACA" stroke="#DC2626" stroke-width="2"/>
+                            <text x="70" y="25" text-anchor="middle" class="text-base font-bold fill-red-800">Loss (誤差)</text>
+                            <text x="70" y="48" text-anchor="middle" class="text-sm fill-red-600">vs 正解</text>
+                        </g>
+                        <g transform="translate(330, 400)">
+                            <rect x="0" y="0" width="140" height="60" rx="4" fill="#D1FAE5" stroke="#059669" stroke-width="2"/>
+                            <text x="70" y="25" text-anchor="middle" class="text-base font-bold fill-green-800">Optimizer</text>
+                            <text x="70" y="48" text-anchor="middle" class="text-sm fill-green-600">重みを修正</text>
+                        </g>
+                        
+                        <text x="400" y="140" text-anchor="middle" class="text-3xl font-bold fill-slate-300">学習ループ (Training)</text>
+                    </g>
+
+                    <!-- === STAGE 3: Metrics === -->
+                    <g id="stage-2" class="transition-opacity opacity-0" style="display:none;">
+                        <text x="400" y="50" text-anchor="middle" class="text-2xl font-bold fill-slate-700">成績表 (Metrics)</text>
+                        
+                        <g transform="translate(150, 100)">
+                            <rect x="0" y="0" width="500" height="280" rx="10" fill="#1E293B" />
+                            <text x="250" y="50" text-anchor="middle" class="text-2xl font-mono fill-green-400">Epoch 10/10</text>
+                            
+                            <!-- Train Stats -->
+                            <text x="60" y="110" class="text-lg font-bold fill-slate-400">Train (学習データ)</text>
+                            <text x="60" y="150" class="text-2xl font-mono fill-white">Loss: <tspan fill="#F87171">0.0523</tspan></text>
+                            <text x="300" y="150" class="text-2xl font-mono fill-white">Acc: <tspan fill="#34D399">98.5%</tspan></text>
+                            
+                            <line x1="50" y1="180" x2="450" y2="180" stroke="#334155" />
+                            
+                            <!-- Test Stats -->
+                            <text x="60" y="220" class="text-lg font-bold fill-slate-400">Test (テストデータ)</text>
+                            <text x="60" y="260" class="text-2xl font-mono fill-white">Loss: <tspan fill="#F87171">0.0489</tspan></text>
+                            <text x="300" y="260" class="text-2xl font-mono fill-white">Acc: <tspan fill="#34D399">98.2%</tspan></text>
+                        </g>
+                        <g transform="translate(250, 420)">
+                            <text x="150" y="0" text-anchor="middle" class="text-sm fill-slate-500 font-mono">Loss = 正解とのズレ (小さいほど良い)</text>
+                            <text x="150" y="25" text-anchor="middle" class="text-sm fill-slate-500 font-mono">Acc = 正解率 (大きいほど良い)</text>
+                        </g>
+                    </g>
+
+                    <!-- === STAGE 4: Learning Curve === -->
+                    <g id="stage-3" class="transition-opacity opacity-0" style="display:none;">
+                        <g transform="translate(100, 80)">
+                            <line x1="0" y1="300" x2="500" y2="300" stroke="#94A3B8" stroke-width="2"/>
+                            <line x1="0" y1="0" x2="0" y2="300" stroke="#94A3B8" stroke-width="2"/>
+                            
+                            <text x="250" y="340" text-anchor="middle" class="text-lg fill-slate-600">Epochs (学習回数)</text>
+                            <text x="-30" y="150" text-anchor="middle" class="text-lg fill-slate-600" transform="rotate(-90, -30, 150)">Accuracy / Loss</text>
+                            
+                            <path id="graph-acc" d="M0 250 Q83 100 250 50 T500 30" fill="none" stroke="#3B82F6" stroke-width="4" class="graph-line" />
+                            <text x="510" y="35" class="text-base font-bold fill-blue-600">Accuracy (↑)</text>
+                            
+                            <path id="graph-loss" d="M0 50 Q83 200 250 250 T500 280" fill="none" stroke="#EF4444" stroke-width="4" class="graph-line" />
+                            <text x="510" y="285" class="text-base font-bold fill-red-600">Loss (↓)</text>
+
+                            <line x1="0" y1="75" x2="500" y2="75" stroke="#E2E8F0" stroke-dasharray="4"/>
+                            <line x1="0" y1="150" x2="500" y2="150" stroke="#E2E8F0" stroke-dasharray="4"/>
+                            <line x1="0" y1="225" x2="500" y2="225" stroke="#E2E8F0" stroke-dasharray="4"/>
+                        </g>
+                        <text x="400" y="50" text-anchor="middle" class="text-2xl font-bold fill-slate-700">学習曲線 (Learning Curve)</text>
+                    </g>
+
+                    <!-- === STAGE 5: Confusion Matrix === -->
+                    <g id="stage-4" class="transition-opacity opacity-0" style="display:none;">
+                        <text x="400" y="40" text-anchor="middle" class="text-2xl font-bold fill-slate-700">結果の分析 (y-yプロット)</text>
+                        
+                        <g transform="translate(180, 80)">
+                            <text x="-50" y="175" text-anchor="middle" class="text-lg font-bold fill-slate-600" transform="rotate(-90, -50, 175)">True Label (正解)</text>
+                            <text x="175" y="400" text-anchor="middle" class="text-lg font-bold fill-slate-600">Predicted (AIの予測)</text>
+                            
+                            <rect x="0" y="0" width="350" height="350" fill="#F8FAFC" stroke="#94A3B8" />
+                            <line x1="0" y1="0" x2="350" y2="350" stroke="#3B82F6" stroke-width="2" stroke-dasharray="5,5" opacity="0.3"/>
+
+                            <!-- Correct -->
+                            <rect x="0" y="0" width="35" height="35" fill="#1E3A8A" />
+                            <rect x="35" y="35" width="35" height="35" fill="#1E3A8A" />
+                            <rect x="70" y="70" width="35" height="35" fill="#1E3A8A" />
+                            <rect x="105" y="105" width="35" height="35" fill="#1E3A8A" />
+                            <rect x="140" y="140" width="35" height="35" fill="#1E3A8A" />
+                            <rect x="175" y="175" width="35" height="35" fill="#1E3A8A" />
+                            <rect x="210" y="210" width="35" height="35" fill="#1E3A8A" />
+                            <rect x="245" y="245" width="35" height="35" fill="#1E3A8A" />
+                            <rect x="280" y="280" width="35" height="35" fill="#1E3A8A" />
+                            <rect x="315" y="315" width="35" height="35" fill="#1E3A8A" />
+
+                            <!-- Errors -->
+                            <rect x="140" y="315" width="35" height="35" fill="#DBEAFE" /> <!-- 9と4の間違い -->
+                            <rect x="175" y="105" width="35" height="35" fill="#DBEAFE" /> <!-- 3と5の間違い -->
+                            
+                            <text x="17" y="23" text-anchor="middle" class="text-xs font-bold fill-white">962</text>
+                            <text x="332" y="338" text-anchor="middle" class="text-xs font-bold fill-white">972</text>
+                            
+                            <text x="17" y="375" class="text-base fill-slate-600">0</text>
+                            <text x="332" y="375" class="text-base fill-slate-600">9</text>
+                            <text x="-20" y="338" class="text-base fill-slate-600">9</text>
+                            <text x="-20" y="23" class="text-base fill-slate-600">0</text>
+                        </g>
+
+                        <text x="620" y="180" class="text-lg fill-slate-600 font-bold">凡例:</text>
+                        <rect x="620" y="200" width="30" height="30" fill="#1E3A8A" />
+                        <text x="660" y="220" class="text-sm fill-slate-500">正解 (濃い青)</text>
+                        <rect x="620" y="240" width="30" height="30" fill="#F8FAFC" stroke="#CBD5E1" />
+                        <text x="660" y="260" class="text-sm fill-slate-500">間違い (白/薄)</text>
+                    </g>
+                </svg>
+                
+                <div id="dots-container" class="absolute bottom-4 left-0 right-0 flex justify-center gap-2"></div>
+            </div>
+
+            <!-- Right: Explanation Panel -->
+            <div class="lg:w-96 bg-white p-6 border-l border-slate-200 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center gap-3 mb-4 text-blue-600">
+                        <span id="step-icon"></span>
+                        <span id="step-number" class="font-bold text-lg">STEP 1</span>
+                    </div>
+                    
+                    <h3 id="step-title" class="text-xl font-bold text-slate-900 mb-2">Title</h3>
+                    <p id="step-subtitle" class="text-sm font-bold text-slate-500 mb-4">Subtitle</p>
+                    
+                    <div id="step-desc" class="prose prose-sm text-slate-600 leading-relaxed mb-6">
+                        Description goes here.
+                    </div>
+                    
+                    <div class="bg-slate-800 rounded-lg p-3 overflow-x-auto shadow-inner border border-slate-700">
+                        <pre id="code-snippet" class="text-xs font-mono text-gray-300 block whitespace-pre-wrap"></pre>
+                    </div>
+                </div>
+
+                <div class="mt-8 pt-6 border-t border-slate-100 flex justify-between">
+                    <button id="btn-prev" class="px-4 py-2 text-sm font-medium text-slate-600 hover:text-blue-600 disabled:opacity-30 disabled:hover:text-slate-600 transition-colors">
+                        &larr; 前へ
+                    </button>
+                    <button id="btn-next" class="px-4 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:hover:bg-blue-600 transition-colors shadow-sm">
+                        次へ &rarr;
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const stages = [
+            {
+                id: 0,
+                title: "1. データの準備と分割",
+                subtitle: "70,000枚の画像をどう使う？",
+                desc: "MNISTには合計70,000枚の手書き数字画像が含まれています。これをまず「勉強用（Train）」の60,000枚と、「試験用（Test）」の10,000枚に分割します。さらに、データが正しく読み込めているかを画像で確認します。",
+                icon: "database",
+                codeHTML: `<span class="code-comment"># データセットの分割読み込み</span>\n<span class="code-keyword">train_dataset</span> = datasets.MNIST(root=<span class="code-string">'./data'</span>, train=<span class="code-keyword">True</span>) <span class="code-comment"># 60,000枚</span>\n<span class="code-keyword">test_dataset</span> = datasets.MNIST(root=<span class="code-string">'./data'</span>, train=<span class="code-keyword">False</span>) <span class="code-comment"># 10,000枚</span>\n\n<span class="code-comment"># 画像の中身を確認</span>\npreview_dataset(train_loader)`
+            },
+            {
+                id: 1,
+                title: "2. モデル学習ループ",
+                subtitle: "繰り返し練習して賢くなる",
+                desc: "AIに「Trainデータ」の問題を解かせます。答え合わせをして「ズレ（Loss）」を計算し、そのズレを修正するように脳みそ（重み）を書き換えます。これを何度も繰り返します。",
+                icon: "refresh-cw",
+                codeHTML: `<span class="code-comment"># 1回分の学習 (1 Epoch)</span>\n<span class="code-keyword">def</span> <span class="code-func">train_one_epoch</span>(...):\n    pred = model(X)        <span class="code-comment"># 予測</span>\n    loss = loss_fn(pred, y) <span class="code-comment"># ズレの計算</span>\n\n    loss.backward()        <span class="code-comment"># 修正方向の計算</span>\n    optimizer.step()       <span class="code-comment"># 重みの更新</span>`
+            },
+            {
+                id: 2,
+                title: "3. 指標の計測",
+                subtitle: "成績表をつける",
+                desc: "学習中、AIがどれくらい賢くなったかを「Loss（ミスの量）」と「Acc（正解率）」で記録します。過学習していないか、Testデータでも成績をつけます。",
+                icon: "activity",
+                codeHTML: `<span class="code-keyword">def</span> <span class="code-func">evaluate</span>(...):\n    <span class="code-keyword">with</span> torch.no_grad():\n        pred = model(X)\n        <span class="code-comment"># 正解数をカウント</span>\n        correct += (pred.argmax(1) == y).sum()\n    <span class="code-keyword">return</span> avg_loss, avg_acc`
+            },
+            {
+                id: 3,
+                title: "4. 学習曲線",
+                subtitle: "成長の過程をグラフ化",
+                desc: "学習回数（Epoch）ごとの成績をグラフにします。Loss（赤線）が下がり続け、Accuracy（青線）が上がり続けていれば、順調に成長している証拠です。",
+                icon: "trending-up",
+                codeHTML: `<span class="code-comment"># グラフの描画</span>\nplt.plot(train_losses, label=<span class="code-string">'Train Loss'</span>)\nplt.plot(train_accs, label=<span class="code-string">'Train Acc'</span>)\nplt.show()`
+            },
+            {
+                id: 4,
+                title: "5. 結果の分析",
+                subtitle: "どこを間違えたか確認",
+                desc: "「本当の正解」と「AIの予測」を突き合わせた表（混同行列）を作ります。対角線上に数字が集まっていれば大成功。ズレている場所を見れば、AIの苦手な数字がわかります。",
+                icon: "grid",
+                codeHTML: `<span class="code-comment"># 混同行列 (y-yプロット)</span>\ncm = confusion_matrix(labels, preds)\n\nsns.heatmap(cm, annot=<span class="code-keyword">True</span>)\nplt.xlabel(<span class="code-string">'Predicted'</span>)\nplt.ylabel(<span class="code-string">'True'</span>)`
+            }
+        ];
+
+        let activeStage = 0;
+        const els = {
+            stepNumber: document.getElementById('step-number'),
+            stepIcon: document.getElementById('step-icon'),
+            stepTitle: document.getElementById('step-title'),
+            stepSubtitle: document.getElementById('step-subtitle'),
+            stepDesc: document.getElementById('step-desc'),
+            codeSnippet: document.getElementById('code-snippet'),
+            btnPrev: document.getElementById('btn-prev'),
+            btnNext: document.getElementById('btn-next'),
+            dotsContainer: document.getElementById('dots-container'),
+            svgStages: [
+                document.getElementById('stage-0'), document.getElementById('stage-1'),
+                document.getElementById('stage-2'), document.getElementById('stage-3'), document.getElementById('stage-4')
+            ],
+            graphLines: document.querySelectorAll('.graph-line')
+        };
+
+        function updateView() {
+            const data = stages[activeStage];
+            els.stepNumber.textContent = `STEP ${activeStage + 1}`;
+            els.stepTitle.textContent = data.title;
+            els.stepSubtitle.textContent = data.subtitle;
+            els.stepDesc.textContent = data.desc;
+            els.codeSnippet.innerHTML = data.codeHTML;
+            els.stepIcon.innerHTML = `<i data-lucide="${data.icon}" class="w-6 h-6"></i>`;
+            lucide.createIcons();
+
+            els.svgStages.forEach((el, index) => {
+                if (index === activeStage) {
+                    el.style.display = 'block';
+                    setTimeout(() => el.classList.remove('opacity-0'), 50);
+                } else {
+                    el.classList.add('opacity-0');
+                    setTimeout(() => el.style.display = 'none', 500);
+                }
+            });
+
+            if (activeStage === 3) {
+                setTimeout(() => els.graphLines.forEach(line => line.classList.add('draw')), 100);
+            } else {
+                els.graphLines.forEach(line => line.classList.remove('draw'));
+            }
+
+            els.btnPrev.disabled = activeStage === 0;
+            els.btnNext.disabled = activeStage === stages.length - 1;
+            els.dotsContainer.innerHTML = stages.map((_, i) => `
+                <div class="w-3 h-3 rounded-full transition-colors duration-300 ${i === activeStage ? 'bg-blue-600 scale-125' : 'bg-slate-300'}"></div>
+            `).join('');
+        }
+
+        els.btnNext.addEventListener('click', () => { if (activeStage < stages.length - 1) { activeStage++; updateView(); } });
+        els.btnPrev.addEventListener('click', () => { if (activeStage > 0) { activeStage--; updateView(); } });
+        updateView();
+    </script>
+</body>
+</html>
